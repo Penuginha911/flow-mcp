@@ -45,6 +45,17 @@ window.failed = (prompt, message, onRetry) => {
   t.querySelector('[aria-label="Retry"]').onclick = () => onRetry && onRetry(t);
   return t;
 };
+// A video at rest has no media id, only a thumbnail; rendering, it shows "NN%" and no thumbnail.
+window.video = (title) => {
+  const t = container(title);
+  t.innerHTML = '<flow-tile-container><flow-video-tile><img alt="Generated video thumbnail" src="https://flow.google.com/asb/x" style="width:120px;height:110px;background:#ccc"></flow-video-tile></flow-tile-container>';
+  return t;
+};
+window.busyVideo = (title, pct) => {
+  const t = container(title);
+  t.innerHTML = "<flow-tile-container><flow-video-tile><div>" + pct + "%</div></flow-video-tile></flow-tile-container>";
+  return t;
+};
 window.atTop = (tile) => grid.prepend(tile);
 window.later = (ms, fn) => setTimeout(fn, ms);
 </script></body></html>`;
@@ -115,6 +126,24 @@ try {
     });
     const got = await flow.waitForNewMedia(page, before, 1, 15_000, undefined, "image");
     if (got.join() !== "aaaaaaaa-1111-4111-8111-000000000009") throw new Error(`picked ${JSON.stringify(got)}`);
+    await page.close();
+  });
+
+  await check("an old video mounted further down while the new one renders is not taken", async () => {
+    // 2026-11-26: the grid is virtual, so an old finished video below the "before" tiles was not in the snapshot; it
+    // scrolled into the DOM while the new clip was still at "NN%" and was downloaded in its place.
+    const page = await grid(() => {
+      atTop(video("Presente-da-Mae-scene-03"));
+      atTop(video("Presente-da-Mae-scene-02"));
+    });
+    const before = await flow.mediaIds(page);
+    await page.evaluate(() => {
+      later(300, () => atTop(busyVideo("Mother giving doll to daughter", 40)));
+      later(600, () => document.querySelector(".page-container").append(video("Noelzinho-scene-05")));
+      later(6000, () => document.querySelector(".page-container").firstElementChild.replaceWith(video("Mother giving doll to daughter")));
+    });
+    const got = await flow.waitForNewMedia(page, before, 1, 20_000, undefined, "video");
+    if (got.join() !== "title:Mother giving doll to daughter") throw new Error(`picked ${JSON.stringify(got)}`);
     await page.close();
   });
 

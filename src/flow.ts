@@ -280,7 +280,13 @@ export async function freshMedia(page: Page, before: string[], kind?: MediaKind)
     },
     TILE_ID_JS,
   );
-  const ours = tiles.filter(
+  // New tiles always appear at the TOP, so only tiles above the first already-known one can be ours. The grid is
+  // virtual: "before" only holds the tiles that were mounted then, and an old finished tile further down that gets
+  // mounted later is not in it (2026-11-26: a new clip was still rendering, an old video from another film scrolled into
+  // the DOM, passed for the result, was renamed to the new film's name and downloaded in its place).
+  const firstKnown = tiles.findIndex((t) => t.id && before.includes(t.id));
+  const above = firstKnown < 0 ? tiles : tiles.slice(0, firstKnown);
+  const ours = above.filter(
     (t) => t.id && !before.includes(t.id) && !t.label.startsWith("fm-") && !t.busy && !t.failed && (!kind || t.kind === kind),
   );
   return [...new Set(ours.map((t) => t.id!))];

@@ -908,7 +908,10 @@ export function captionedName(dir: string, video: string): string {
 // (ffmpeg here has no text filters). Type is sized from the frame's short side, so a vertical 9:16 card reads on a phone.
 export async function renderEndCard(text: string, width: number, height: number, background: string | undefined, out: string): Promise<string> {
   const bg = background && existsSync(background) ? `data:image/jpeg;base64,${readFileSync(background).toString("base64")}` : "";
-  const size = Math.round(Math.min(width, height) * (text.length > 40 ? 0.085 : 0.12));
+  // Sized so the longest written line fits the card's width (Arial Black runs about 0.72 em a character): sized from the
+  // frame alone, "Receita na bio" on a vertical card left "bio" on a line of its own (2026-11-26).
+  const longest = Math.max(...text.trim().split("\n").map((l) => l.trim().length), 1);
+  const size = Math.round(Math.min(Math.min(width, height) * (text.length > 40 ? 0.085 : 0.12), (width * 0.84) / (longest * 0.72)));
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     html,body{margin:0;width:${width}px;height:${height}px;overflow:hidden;background:#111}
@@ -916,7 +919,7 @@ export async function renderEndCard(text: string, width: number, height: number,
     .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8%;
        font:900 ${size}px/1.12 "Arial Black","Helvetica Neue",Arial,sans-serif;color:#fff;text-wrap:balance;
        text-shadow:0 ${Math.round(size / 12)}px ${Math.round(size / 3)}px rgba(0,0,0,.55);white-space:pre-line}
-  </style></head><body><div class="bg"></div><div class="t">${esc(text.trim())}</div></body></html>`;
+  </style></head><body><div class="bg"></div><div class="t"><div>${esc(text.trim())}</div></div></body></html>`;
   try {
     await withPage(width, height, html, (page) => page.screenshot({ path: out, type: "png" }));
   } finally {

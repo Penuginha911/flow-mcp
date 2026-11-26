@@ -824,6 +824,19 @@ The preview tool could not read the project while it lived in ~/Desktop; check t
   Renamed tiles "<project>-scene-NN[-vN]" are pictures (no CHARACTER LOCK). flow_assemble now always scales with
   lanczos and takes `sharpen` (unsharp amount, 0.4 used). Film: Natal-Familia-Video/natal-em-familia-1080p.mp4,
   6 x 8 s, 49 s, -14 LUFS, 120 credits. Speech check on this PC: python faster_whisper "small" (no whisper-cli here).
+- OLD VIDEO DOWNLOADED AS THE NEW ONE (2026-11-26, a paid 9:16 clip): the grid is virtual, so the "before" snapshot only
+  holds the tiles mounted at that moment. While the new clip was still at "NN%", an old finished video from another film
+  further down got mounted, was not in `before`, passed for the result, was RENAMED to the new film's name and
+  downloaded. freshMedia now only accepts tiles above the first already-known tile (new tiles always appear at the top).
+  `node scripts/check-error-tiles.mjs` has the case (picked "Noelzinho-scene-05" before the fix). Always check a
+  downloaded clip's size/content before chaining from it; the real clip was then fetched with flow_download by title.
+- END CARD: its type was sized from the frame only, so "Receita na bio" on a 720-wide card left "bio" alone on a line.
+  renderEndCard now caps the size so the longest written line fits (about 0.72 em a character in Arial Black).
+- Prompting (2026-11-26): a 10 s clip with four beats and two people ("she brings it out, the girl takes it, they hug")
+  came back with two hard reframes (cut to the girl alone, doll twice the size, cut back). The redo that said "locked-off,
+  the exact same framing, both always fully in frame, never cuts, never reframes" was one continuous take.
+  Hands "cupped around" a 12 cm doll come out too small to hold it: hide a prop behind the back instead.
+- A second Flow tab on the home page (the user's) made jobs fail "Signed in, but no project is open".
 - A PICTURE IS NOT A CHARACTER: generate's CHARACTER LOCK used to treat every "asset:<name>" that looked like a name as
   a character, including flow-mcp's own uploads ("asset:fm-<job>-ref1.jpg", reused by the Aurora catalog for styles
   02-05), so jewelry photos were told to keep "the same face, same eyes, same hair". Names starting "fm-" or ending in
